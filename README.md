@@ -1,21 +1,45 @@
-# Next.js template
+# ASO Audit Agent
 
-This is a Next.js template with shadcn/ui.
+A Mastra-powered TypeScript chat app for auditing public Apple App Store listings.
 
-## Adding components
+## What It Does
 
-To add components to your app, run the following command:
+1. User pastes an Apple App Store URL.
+2. The app fetches public listing metadata and asks for confirmation.
+3. On confirmation, a Mastra workflow collects audit evidence and runs the ASO audit agent.
+4. The UI streams progress and renders a scorecard, recommendations, and competitor comparison.
+
+## Stack
+
+- Next.js App Router
+- TypeScript
+- Mastra agents, tools, and workflows
+- Tailwind CSS
+- Zod schemas shared across API, agent, and UI
+
+## Environment
+
+Create `.env.local` if you want LLM-generated audits:
 
 ```bash
-npx shadcn@latest add button
+GROQ_API_KEY=...
+MASTRA_MODEL=llama-3.3-70b-versatile
 ```
 
-This will place the ui components in the `components` directory.
+Without a configured LLM key, the app still returns a deterministic heuristic audit so the flow remains testable end to end.
 
-## Using components
+## Commands
 
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
+```bash
+npm run dev
+npm run lint
+npm run typecheck
+npm run test
 ```
+
+## Notes
+
+Apple's public metadata endpoints still use the legacy `itunes.apple.com` host. They support App Store app lookup and software search for arbitrary public listings, not just music or Spotify.
+
+The iOS keyword field, review text, in-app events, and custom product pages are not fully observable from public metadata. The audit calls that out instead of inventing unavailable evidence.
+
