@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@mastra/core": "^0.24.9",
+    "@mastra/core": "^1.36.0",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

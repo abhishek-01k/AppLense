@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import { ArrowDown, SendHorizonal, Sparkles, Wand2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import { AppPreviewCard } from "./app-preview-card"
 
 type ChatPanelProps = UseAsoAuditResult & {
   onViewReport: () => void
+  llmModelLabel: string
 }
 
 export function ChatPanel(props: ChatPanelProps) {
@@ -22,10 +24,24 @@ export function ChatPanel(props: ChatPanelProps) {
     handleMessage,
     runAudit,
     onViewReport,
+    llmModelLabel,
   } = props
+  const chatListRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const chatList = chatListRef.current
+    if (!chatList) return
+
+    requestAnimationFrame(() => {
+      chatList.scrollTo({
+        top: chatList.scrollHeight,
+        behavior: "smooth",
+      })
+    })
+  }, [chatEntries])
 
   return (
-    <aside className="relative mx-auto flex min-h-[680px] max-w-4xl flex-col overflow-hidden rounded-[2.5rem] border bg-card/88 p-4 shadow-2xl shadow-primary/15 backdrop-blur-xl">
+    <aside className="relative mx-auto flex h-[min(680px,calc(100svh-3rem))] min-h-[560px] max-w-4xl flex-col overflow-hidden rounded-[2.5rem] border bg-card/88 p-4 shadow-2xl shadow-primary/15 backdrop-blur-xl">
       <div className="absolute inset-x-0 top-0 h-28 bg-linear-to-br from-primary/15 via-secondary/15 to-transparent" />
       <div className="relative flex items-center gap-3 border-b border-border/70 pb-4">
         <div className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
@@ -37,12 +53,15 @@ export function ChatPanel(props: ChatPanelProps) {
             AI-powered ASO auditor
           </p>
         </div>
-        <div className="ml-auto rounded-full bg-secondary/35 px-3 py-1 text-xs font-medium text-secondary-foreground">
-          Live
+        <div className="ml-auto max-w-[46%] truncate rounded-full bg-secondary/35 px-3 py-1 text-xs font-medium text-secondary-foreground">
+          LLM: {llmModelLabel}
         </div>
       </div>
 
-      <div className="relative flex-1 space-y-4 overflow-y-auto py-5">
+      <div
+        ref={chatListRef}
+        className="relative min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain py-5 pr-1"
+      >
         {chatEntries.map((entry) => {
           if (entry.type === "message") {
             return (

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { useToast } from "@/components/ui/toast"
 import type {
   AppPreview,
   AsoAudit,
@@ -27,6 +28,7 @@ const WELCOME_CHAT_ENTRY: ChatEntry = {
 }
 
 export function useAsoAudit() {
+  const { showToast } = useToast()
   const [input, setInput] = useState("")
   const [status, setStatus] = useState<AuditStatus>("idle")
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -38,6 +40,7 @@ export function useAsoAudit() {
   const [preview, setPreview] = useState<AppPreview | null>(null)
   const [audit, setAudit] = useState<AsoAudit | null>(null)
   const [progress, setProgress] = useState<string[]>([])
+  const [progressPercent, setProgressPercent] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
   // Snapshot of messages used when building history for the agent
@@ -61,6 +64,7 @@ export function useAsoAudit() {
     setStatus("previewing")
     setError(null)
     setProgress([])
+    setProgressPercent(0)
 
     appendMessage("user", userMessage)
     setInput("")
@@ -77,15 +81,17 @@ export function useAsoAudit() {
         body: JSON.stringify({ message: userMessage, history }),
       })
 
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response))
+      }
+
       if (!response.body) throw new Error("No stream from server.")
 
       await readEventStream(response.body)
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Something went wrong."
-      setStatus("error")
-      setError(message)
-      appendMessage("assistant", message)
+      handleError(message)
     }
   }
 
@@ -104,6 +110,7 @@ export function useAsoAudit() {
     setAudit(null)
     setError(null)
     setProgress([])
+    setProgressPercent(0)
     setInput("")
     setMessages([WELCOME_CHAT_MESSAGE])
     setChatEntries([WELCOME_CHAT_ENTRY])
@@ -142,6 +149,7 @@ export function useAsoAudit() {
   ) {
     if (event.type === "status") {
       setProgress((prev) => [...prev, event.message])
+      setProgressPercent((prev) => Math.max(prev, event.progress ?? prev))
       if (event.message.toLowerCase().includes("audit")) {
         setStatus("auditing")
       }
@@ -155,12 +163,14 @@ export function useAsoAudit() {
     if (event.type === "preview") {
       setPreview(event.preview)
       setStatus("awaiting-confirmation")
+      setProgressPercent(100)
       appendPreview(event.preview)
     }
 
     if (event.type === "audit") {
       setAudit(event.audit)
       setStatus("complete")
+      setProgressPercent(100)
       appendMessage(
         "assistant",
         `Audit complete. Overall ASO score: ${event.audit.overallScore}/100.`
@@ -169,10 +179,19 @@ export function useAsoAudit() {
     }
 
     if (event.type === "error") {
-      setStatus("error")
-      setError(event.message)
-      appendMessage("assistant", event.message)
+      handleError(event.message)
     }
+  }
+
+  function handleError(message: string) {
+    setStatus("error")
+    setError(message)
+    showToast({
+      title: "Audit failed",
+      description: message,
+      variant: "error",
+    })
+    appendMessage("assistant", message)
   }
 
   function appendMessage(role: ChatMessage["role"], content: string) {
@@ -223,10 +242,25 @@ export function useAsoAudit() {
     preview,
     audit,
     progress,
+    progressPercent,
     error,
     canSubmit,
     handleMessage: handleSubmit,
     runAudit: confirmAudit,
     reset,
   }
+}
+
+async function getApiErrorMessage(response: Response) {
+  try {
+    const data = (await response.json()) as { error?: unknown }
+
+    if (typeof data.error === "string" && data.error.trim().length > 0) {
+      return data.error
+    }
+  } catch {
+    // The server may fail before returning JSON. Fall back to a generic message.
+  }
+
+  return "Something went wrong. Please try again."
 }

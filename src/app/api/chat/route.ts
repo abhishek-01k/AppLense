@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { STREAM_HEADERS } from "@/lib/aso"
+import { CONVERSATIONAL_AGENT_ID, STREAM_HEADERS } from "@/lib/aso"
 import { mastra } from "@/mastra"
 import { getAppPreview, runAudit } from "@/server/aso/audit-service"
 import { withDefaultGenerateOptions } from "@/server/config/env"
@@ -19,9 +19,16 @@ const requestSchema = z.object({
 const APPLE_URL_PATTERN = /https?:\/\/(?:apps|itunes)\.apple\.com\/[^\s"'<>]+/i
 const CONFIRMATION_PATTERN =
   /\b(?:yes|yeah|yep|sure|ok|okay|go ahead|run it|audit it|confirm)\b/i
+const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again."
 
 export async function POST(request: Request) {
-  const body = requestSchema.parse(await request.json())
+  const parsedBody = await parseRequestBody(request)
+
+  if (!parsedBody.success) {
+    return Response.json({ error: parsedBody.error }, { status: 400 })
+  }
+
+  const body = parsedBody.data
   const encoder = new TextEncoder()
 
   return new Response(
@@ -44,16 +51,7 @@ export async function POST(request: Request) {
             const appUrl = currentAppUrl ?? previousAppUrl
             if (!appUrl) return
 
-            send({
-              type: "status",
-              message: "Collecting screenshots, page signals, and competitors...",
-            })
-            send({
-              type: "status",
-              message: "Running the Mastra ASO audit workflow...",
-            })
-
-            const audit = await runAudit(appUrl)
+            const audit = await runAudit(appUrl, send)
             send({ type: "audit", audit })
             return
           }
@@ -68,7 +66,7 @@ export async function POST(request: Request) {
             return
           }
 
-          const agent = mastra.getAgent("appLenseAgent")
+          const agent = mastra.getAgent(CONVERSATIONAL_AGENT_ID)
 
           // Pass conversation history so the agent has context across turns
           const historyLines = body.history
@@ -116,10 +114,7 @@ export async function POST(request: Request) {
         } catch (error) {
           send({
             type: "error",
-            message:
-              error instanceof Error
-                ? error.message
-                : "Something went wrong. Please try again.",
+            message: getErrorMessage(error),
           })
         } finally {
           controller.close()
@@ -128,6 +123,30 @@ export async function POST(request: Request) {
     }),
     { headers: STREAM_HEADERS }
   )
+}
+
+async function parseRequestBody(request: Request) {
+  try {
+    const result = requestSchema.safeParse(await request.json())
+
+    if (!result.success) {
+      return {
+        success: false as const,
+        error: "Please enter a message before starting the audit.",
+      }
+    }
+
+    return { success: true as const, data: result.data }
+  } catch {
+    return {
+      success: false as const,
+      error: "Invalid request body. Please try again.",
+    }
+  }
+}
+
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : GENERIC_ERROR_MESSAGE
 }
 
 function extractLatestAppStoreUrl(history: Array<z.infer<typeof messageSchema>>) {

@@ -61,5 +61,6 @@ export type CompetitorTableProps = {
 
 export type ProgressTimelineProps = {
   items: string[]
+  percent: number
   isRunning: boolean
 }

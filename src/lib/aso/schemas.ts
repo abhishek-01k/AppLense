@@ -129,6 +129,7 @@ export const streamEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("status"),
     message: z.string(),
+    progress: z.number().min(0).max(100).optional(),
   }),
   z.object({
     type: z.literal("preview"),

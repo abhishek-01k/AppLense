@@ -1,5 +1,6 @@
 import { Agent } from "@mastra/core/agent"
 
+import { CONVERSATIONAL_AGENT_ID, CONVERSATIONAL_AGENT_NAME } from "@/lib/aso"
 import { getAuditModelConfig } from "@/server/config/env"
 
 import {
@@ -8,8 +9,8 @@ import {
 } from "../tools/app-store-tools"
 
 export const appLenseAgent = new Agent({
-  id: "appLenseAgent",
-  name: "AppLense",
+  id: CONVERSATIONAL_AGENT_ID,
+  name: CONVERSATIONAL_AGENT_NAME,
   description:
     "Conversational ASO audit agent. Greets users, fetches app previews, runs full audits, and declines off-topic requests.",
   model: getAuditModelConfig(),

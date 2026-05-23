@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   AlertCircle,
   ArrowDown,
@@ -24,9 +24,42 @@ import {
 
 export function HomeView() {
   const auditState = useAsoAudit()
-  const { audit, progress, status, error, reset } = auditState
+  const { audit, progress, progressPercent, status, error, reset } = auditState
+  const [llmModelLabel, setLlmModelLabel] = useState("loading...")
   const chatSectionRef = useRef<HTMLElement>(null)
   const reportSectionRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    let isMounted = true
+
+    async function loadLlmModel() {
+      try {
+        const response = await fetch("/api/llm-model")
+        if (!response.ok) throw new Error("Unable to load LLM model.")
+
+        const model = (await response.json()) as {
+          providerId?: unknown
+          modelId?: unknown
+        }
+
+        if (
+          isMounted &&
+          typeof model.providerId === "string" &&
+          typeof model.modelId === "string"
+        ) {
+          setLlmModelLabel(`${model.providerId}/${model.modelId}`)
+        }
+      } catch {
+        if (isMounted) setLlmModelLabel("unavailable")
+      }
+    }
+
+    void loadLlmModel()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   function scrollToChat() {
     chatSectionRef.current?.scrollIntoView({
@@ -166,7 +199,11 @@ export function HomeView() {
           </p>
         </div>
 
-        <ChatPanel {...auditState} onViewReport={scrollToReport} />
+        <ChatPanel
+          {...auditState}
+          llmModelLabel={llmModelLabel}
+          onViewReport={scrollToReport}
+        />
       </section>
 
       <section
@@ -205,6 +242,7 @@ export function HomeView() {
 
           <ProgressTimeline
             items={progress}
+            percent={progressPercent}
             isRunning={status === "auditing" || status === "previewing"}
           />
 

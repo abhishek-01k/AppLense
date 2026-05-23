@@ -19,11 +19,14 @@ A Mastra-powered TypeScript chat app for auditing public Apple App Store listing
 
 ## Environment
 
-Create `.env.local` if you want LLM-generated audits:
+Create `.env.local` if you want LLM-generated audits. Local development uses Groq, while production uses Kimi/Moonshot:
 
 ```bash
 GROQ_API_KEY=...
-MASTRA_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=llama-3.3-70b-versatile
+
+KIMI_API_KEY=...
+KIMI_MODEL=kimi-k2.6
 ```
 
 Without a configured LLM key, the app still returns a deterministic heuristic audit so the flow remains testable end to end.

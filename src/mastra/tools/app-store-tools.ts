@@ -26,7 +26,7 @@ export const parseAppStoreUrlTool = createTool({
     url: z.string().url(),
   }),
   outputSchema: parsedAppStoreUrlSchema,
-  execute: async ({ context }) => parseAppStoreUrl(context.url),
+  execute: async (inputData) => parseAppStoreUrl(inputData.url),
 })
 
 export const fetchAppPreviewTool = createTool({
@@ -35,8 +35,8 @@ export const fetchAppPreviewTool = createTool({
     "Fetch surface-level App Store listing metadata for user confirmation.",
   inputSchema: parsedAppStoreUrlSchema,
   outputSchema: appPreviewSchema,
-  execute: async ({ context }) => {
-    const metadata = await fetchAppMetadata(context)
+  execute: async (inputData) => {
+    const metadata = await fetchAppMetadata(inputData)
 
     return toAppPreview(metadata)
   },
@@ -48,7 +48,7 @@ export const fetchAppMetadataTool = createTool({
     "Fetch normalized public App Store metadata through Apple's public lookup endpoint.",
   inputSchema: parsedAppStoreUrlSchema,
   outputSchema: appStoreMetadataSchema,
-  execute: async ({ context }) => fetchAppMetadata(context),
+  execute: async (inputData) => fetchAppMetadata(inputData),
 })
 
 export const fetchPageSupplementTool = createTool({
@@ -57,7 +57,8 @@ export const fetchPageSupplementTool = createTool({
     "Scrape page-level App Store signals that the lookup endpoint may not expose.",
   inputSchema: appStoreMetadataSchema,
   outputSchema: pageSupplementSchema,
-  execute: async ({ context }) => fetchPageSupplement(context),
+  execute: async (inputData) =>
+    fetchPageSupplement(appStoreMetadataSchema.parse(inputData)),
 })
 
 export const discoverCompetitorsTool = createTool({
@@ -66,7 +67,8 @@ export const discoverCompetitorsTool = createTool({
     "Find plausible top competitors for the same country and category using Apple's public app search endpoint.",
   inputSchema: appStoreMetadataSchema,
   outputSchema: z.array(competitorSchema),
-  execute: async ({ context }) => discoverCompetitors(context),
+  execute: async (inputData) =>
+    discoverCompetitors(appStoreMetadataSchema.parse(inputData)),
 })
 
 export const buildAuditEvidenceTool = createTool({
@@ -75,8 +77,8 @@ export const buildAuditEvidenceTool = createTool({
     "Fetch the complete public evidence bundle needed for an ASO audit.",
   inputSchema: parsedAppStoreUrlSchema,
   outputSchema: auditEvidenceSchema,
-  execute: async ({ context }) => {
-    const metadata = await fetchAppMetadata(context)
+  execute: async (inputData) => {
+    const metadata = await fetchAppMetadata(inputData)
     const [pageSupplement, competitors] = await Promise.all([
       fetchPageSupplement(metadata),
       discoverCompetitors(metadata),
@@ -100,8 +102,8 @@ export const fetchAppPreviewFromUrlTool = createTool({
     url: z.string().url().describe("An Apple App Store URL (apps.apple.com)"),
   }),
   outputSchema: appPreviewSchema,
-  execute: async ({ context }) => {
-    const parsed = parseAppStoreUrl(context.url)
+  execute: async (inputData) => {
+    const parsed = parseAppStoreUrl(inputData.url)
     const metadata = await fetchAppMetadata(parsed)
     return toAppPreview(metadata)
   },
@@ -118,8 +120,8 @@ export const runAuditTool = createTool({
       .describe("The Apple App Store URL confirmed by the user"),
   }),
   outputSchema: asoAuditSchema,
-  execute: async ({ context }) => {
-    const parsed = parseAppStoreUrl(context.appUrl)
+  execute: async (inputData) => {
+    const parsed = parseAppStoreUrl(inputData.appUrl)
     const metadata = await fetchAppMetadata(parsed)
     const [pageSupplement, competitors] = await Promise.all([
       fetchPageSupplement(metadata),

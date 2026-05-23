@@ -5,6 +5,10 @@ export const APP_STORE_HOSTNAMES = new Set([
 
 export const DEFAULT_COUNTRY = "us"
 
+export const CONVERSATIONAL_AGENT_ID = "appLenseAgent"
+
+export const CONVERSATIONAL_AGENT_NAME = "AppLense"
+
 export const APPLE_LOOKUP_BASE_URL = "https://itunes.apple.com/lookup"
 
 export const APPLE_SEARCH_BASE_URL = "https://itunes.apple.com/search"
@@ -83,7 +87,11 @@ export const MAX_COMPETITORS = 3
 
 export const DEFAULT_GROQ_AUDIT_MODEL = "llama-3.3-70b-versatile"
 
+export const DEFAULT_KIMI_AUDIT_MODEL = "kimi-k2.6"
+
 export const GROQ_OPENAI_COMPATIBLE_URL = "https://api.groq.com/openai/v1"
+
+export const KIMI_OPENAI_COMPATIBLE_URL = "https://api.moonshot.ai/v1"
 
 export const STREAM_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
